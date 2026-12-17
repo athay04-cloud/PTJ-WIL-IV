@@ -178,4 +178,27 @@ test('DEFAULT_SBM_PROVINCES matches Excel SBM table (SUMSEL, KALBAR, JABAR, PABA
   assert.equal(appliedEselon4.tarifHotelPerMalam, 576000);
 });
 
+test('pengembalianManual keeps Dibayar Semula unchanged instead of doubling jumlahBruto', () => {
+  const dummy = createDummyPTJState();
+  const p = {
+    ...dummy.participants[9],
+    jumlahHari: 0,
+    tarifUangHarian: 0,
+    uangRepresentasiPerHari: 0,
+    biayaTiketPP: 0,
+    biayaTaksiAsal: 0,
+    biayaTaksiProvinsi: 0,
+    biayaDaratSpd: 0,
+    biayaTransporDarat: 55000,
+    jumlahMalam: 0,
+    tarifHotelPerMalam: 0,
+    rencanaDibayarSemula: 0,
+    pengembalianManual: 55000,
+  };
+  const calc = calculateParticipantTotals(p);
+  assert.equal(calc.jumlahBruto, 55000);
+  assert.equal(calc.dibayarSemula, 55000);
+  assert.equal(calc.pengembalianRampung, 55000);
+});
+
 

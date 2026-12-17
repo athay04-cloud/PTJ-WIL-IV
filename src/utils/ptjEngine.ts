@@ -99,8 +99,9 @@ export interface ParticipantPTJ {
   persenPenginapan?: number; // Slot pengali persen penginapan (default 30 jika gunakanTarif30Persen=true, 100 jika false)
   // 4. Uang Representatif (Kolom 18 Database)
   uangRepresentasiPerHari: number;
-  // Rencana Biaya / Dibayar Semula (Untuk Perhitungan SPPD Rampung)
+  // Rencana Biaya / Dibayar Semula & Pengembalian (Untuk Perhitungan SPPD Rampung)
   rencanaDibayarSemula?: number;
+  pengembalianManual?: number;
   // Pengeluaran Riil Tambahan (opsional)
   riilItems: RiilExpenseItem[];
   // Pajak / Potongan
@@ -416,7 +417,10 @@ export function calculateParticipantTotals(p: ParticipantPTJ): ParticipantCalcul
       ? Math.round(Number(p.rencanaDibayarSemula))
       : jumlahBruto;
 
-  const pengembalianRampung = Math.max(0, dibayarSemula - jumlahBruto);
+  const pengembalianRampung =
+    p.pengembalianManual !== undefined
+      ? Math.max(0, Math.round(Number(p.pengembalianManual) || 0))
+      : Math.max(0, dibayarSemula - jumlahBruto);
 
   let potonganPajak = 0;
   switch (p.taxType) {

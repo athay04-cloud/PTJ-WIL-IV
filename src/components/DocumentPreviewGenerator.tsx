@@ -194,6 +194,7 @@ export const DocumentPreviewGenerator: React.FC<DocumentPreviewGeneratorProps> =
                     onUpdateParticipant(activeParticipant.id, {
                       rencanaDibayarSemula:
                         raw === '' ? 0 : Math.max(0, Number(raw) || 0),
+                      pengembalianManual: undefined,
                     });
                   }}
                   className="w-32 px-2 py-1 text-right font-mono bg-white border border-blue-300 rounded-lg"
@@ -208,23 +209,33 @@ export const DocumentPreviewGenerator: React.FC<DocumentPreviewGeneratorProps> =
                   min={0}
                   step={5000}
                   data-testid="preview-input-pengembalian"
-                  value={activeCalc.pengembalianRampung}
+                  value={activeCalc.pengembalianRampung || ''}
+                  placeholder="0"
                   onChange={(e) => {
-                    const val = Math.max(0, Number(e.target.value) || 0);
+                    const raw = e.target.value;
+                    const val =
+                      raw === '' ? 0 : Math.max(0, Number(raw) || 0);
                     onUpdateParticipant(activeParticipant.id, {
-                      rencanaDibayarSemula:
-                        val > 0 ? activeCalc.jumlahBruto + val : 0,
+                      pengembalianManual: raw === '' ? undefined : val,
+                      ...(activeParticipant.pengembalianManual === undefined &&
+                      activeParticipant.rencanaDibayarSemula &&
+                      activeParticipant.rencanaDibayarSemula >
+                        activeCalc.jumlahBruto
+                        ? { rencanaDibayarSemula: 0 }
+                        : {}),
                     });
                   }}
                   className="w-32 px-2 py-1 text-right font-mono font-bold text-blue-900 bg-white border border-blue-400 rounded-lg"
                 />
               </label>
-              {activeCalc.pengembalianRampung > 0 && (
+              {(activeCalc.pengembalianRampung > 0 ||
+                activeParticipant.pengembalianManual !== undefined) && (
                 <button
                   type="button"
                   onClick={() =>
                     onUpdateParticipant(activeParticipant.id, {
                       rencanaDibayarSemula: 0,
+                      pengembalianManual: undefined,
                     })
                   }
                   className="px-2 py-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg"

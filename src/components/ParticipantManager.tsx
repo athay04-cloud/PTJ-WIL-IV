@@ -1858,6 +1858,7 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                               updateRowById(p.id, {
                                 rencanaDibayarSemula:
                                   raw === '' ? 0 : Math.max(0, Number(raw) || 0),
+                                pengembalianManual: undefined,
                               });
                             }}
                             className="w-full text-right font-mono bg-white px-1.5 py-0.5 border border-slate-300 rounded text-[11px]"
@@ -1866,12 +1867,14 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                         <div>
                           <div className="flex items-center justify-between text-[10px] font-sans text-blue-900 font-semibold">
                             <span>Pengembalian:</span>
-                            {calc.pengembalianRampung > 0 && (
+                            {(calc.pengembalianRampung > 0 ||
+                              p.pengembalianManual !== undefined) && (
                               <button
                                 type="button"
                                 onClick={() =>
                                   updateRowById(p.id, {
                                     rencanaDibayarSemula: 0,
+                                    pengembalianManual: undefined,
                                   })
                                 }
                                 className="text-[9px] text-slate-500 hover:text-red-600 underline"
@@ -1887,15 +1890,19 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                             step={5000}
                             data-testid={`compact-pengembalian-${idx + 1}`}
                             aria-label={`Pengembalian Baris ${idx + 1}`}
-                            value={calc.pengembalianRampung}
+                            value={calc.pengembalianRampung || ''}
+                            placeholder="0"
                             onChange={(e) => {
-                              const val = Math.max(
-                                0,
-                                Number(e.target.value) || 0
-                              );
+                              const raw = e.target.value;
+                              const val =
+                                raw === '' ? 0 : Math.max(0, Number(raw) || 0);
                               updateRowById(p.id, {
-                                rencanaDibayarSemula:
-                                  val > 0 ? calc.jumlahBruto + val : 0,
+                                pengembalianManual: raw === '' ? undefined : val,
+                                ...(p.pengembalianManual === undefined &&
+                                p.rencanaDibayarSemula &&
+                                p.rencanaDibayarSemula > calc.jumlahBruto
+                                  ? { rencanaDibayarSemula: 0 }
+                                  : {}),
                               });
                             }}
                             className={`w-full text-right font-mono px-1.5 py-0.5 border rounded text-[11px] font-bold ${
@@ -2337,6 +2344,7 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                       updateActiveParticipant({
                         rencanaDibayarSemula:
                           raw === '' ? 0 : Math.max(0, Number(raw) || 0),
+                        pengembalianManual: undefined,
                       });
                     }}
                     className="w-full px-2.5 py-1.5 bg-white border border-blue-300 rounded-lg font-mono"
@@ -2350,11 +2358,15 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                     >
                       Pengembalian (Rp)
                     </label>
-                    {activeCalc.pengembalianRampung > 0 && (
+                    {(activeCalc.pengembalianRampung > 0 ||
+                      activeParticipant.pengembalianManual !== undefined) && (
                       <button
                         type="button"
                         onClick={() =>
-                          updateActiveParticipant({ rencanaDibayarSemula: 0 })
+                          updateActiveParticipant({
+                            rencanaDibayarSemula: 0,
+                            pengembalianManual: undefined,
+                          })
                         }
                         className="text-[10px] font-semibold text-blue-700 hover:underline"
                       >
@@ -2368,12 +2380,20 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                     type="number"
                     min={0}
                     step={5000}
-                    value={activeCalc.pengembalianRampung}
+                    value={activeCalc.pengembalianRampung || ''}
+                    placeholder="0"
                     onChange={(e) => {
-                      const val = Math.max(0, Number(e.target.value) || 0);
+                      const raw = e.target.value;
+                      const val =
+                        raw === '' ? 0 : Math.max(0, Number(raw) || 0);
                       updateActiveParticipant({
-                        rencanaDibayarSemula:
-                          val > 0 ? activeCalc.jumlahBruto + val : 0,
+                        pengembalianManual: raw === '' ? undefined : val,
+                        ...(activeParticipant.pengembalianManual === undefined &&
+                        activeParticipant.rencanaDibayarSemula &&
+                        activeParticipant.rencanaDibayarSemula >
+                          activeCalc.jumlahBruto
+                          ? { rencanaDibayarSemula: 0 }
+                          : {}),
                       });
                     }}
                     className="w-full px-2.5 py-1.5 bg-white border border-blue-400 rounded-lg font-mono font-bold text-blue-900"
