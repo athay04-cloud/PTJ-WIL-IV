@@ -265,7 +265,10 @@ export const RincianBiayaSheet: React.FC<PersonDocProps> = ({ state, p }) => {
       <div className="grid grid-cols-2 gap-8 mt-2.5 text-xs break-inside-avoid">
         <div className="flex flex-col">
           <div>Telah dibayar sejumlah :</div>
-          <div className="font-bold font-mono flex items-center justify-between max-w-[160px] mt-0.5">
+          <div
+            data-testid="rincian-telah-dibayar-amount"
+            className="font-bold font-mono flex items-center justify-between max-w-[160px] mt-0.5"
+          >
             <span>Rp</span>
             <span>{formatAccountingCell(calc.jumlahBruto)}</span>
           </div>
@@ -284,9 +287,12 @@ export const RincianBiayaSheet: React.FC<PersonDocProps> = ({ state, p }) => {
 
         <div className="flex flex-col">
           <div>Telah menerima jumlah uang sebesar :</div>
-          <div className="font-bold font-mono flex items-center justify-between max-w-[160px] mt-0.5">
+          <div
+            data-testid="rincian-telah-menerima-amount"
+            className="font-bold font-mono flex items-center justify-between max-w-[160px] mt-0.5"
+          >
             <span>Rp</span>
-            <span>{formatAccountingCell(calc.jumlahBruto)}</span>
+            <span>{formatAccountingCell(calc.daftarPengeluaranRiilTotal)}</span>
           </div>
           <div className="mt-1 pl-12">
             <div>
@@ -353,6 +359,18 @@ export const DaftarPengeluaranRiilSheet: React.FC<PersonDocProps> = ({ state, p 
     master.labelTransporDarat?.trim() || 'Transportasi Darat (Jabodetabek)';
   const asalLabel = master.lokasiAsal?.trim() || 'Jakarta';
 
+  const showUangHarian = p.dprIncludeUangHarian !== false;
+  const showTransDaratGroup = p.dprIncludeTransportasiDarat !== false;
+  const showTaksiAsal = showTransDaratGroup && p.dprIncludeTaksiAsal !== false;
+  const showTaksiProvinsi =
+    showTransDaratGroup && p.dprIncludeTaksiProvinsi !== false;
+  const showTransporDarat =
+    showTransDaratGroup && p.dprIncludeTransporDarat !== false;
+  const showAnyTransDarat =
+    showTransDaratGroup &&
+    (showTaksiAsal || showTaksiProvinsi || showTransporDarat);
+  const showRepresentatif = p.dprIncludeRepresentatif !== false;
+
   let rowNo = 0;
 
   return (
@@ -408,80 +426,98 @@ export const DaftarPengeluaranRiilSheet: React.FC<PersonDocProps> = ({ state, p 
         </thead>
         <tbody>
           {/* 1. Uang Harian */}
-          <tr className="align-top">
-            <td className="border-x border-black pt-3 pb-2 px-2 text-center">
-              {++rowNo}
-            </td>
-            <td className="border-x border-black pt-3 pb-2 px-3">
-              <div>Uang Harian Perjalanan Dinas</div>
-              <div className="flex items-center justify-between gap-4 mt-0.5">
-                <span>
-                  {p.jumlahHari} ({hariTerbilang}) hari x
-                </span>
-                <div className="w-36">
-                  <AccountingAmountCell amount={p.tarifUangHarian} />
+          {showUangHarian && (
+            <tr className="align-top" data-testid="dpr-row-uang-harian">
+              <td className="border-x border-black pt-3 pb-2 px-2 text-center">
+                {++rowNo}
+              </td>
+              <td className="border-x border-black pt-3 pb-2 px-3">
+                <div>Uang Harian Perjalanan Dinas</div>
+                <div className="flex items-center justify-between gap-4 mt-0.5">
+                  <span>
+                    {p.jumlahHari} ({hariTerbilang}) hari x
+                  </span>
+                  <div className="w-36">
+                    <AccountingAmountCell amount={p.tarifUangHarian} />
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td className="border-x border-black pt-3 pb-2 px-3 align-bottom">
-              <AccountingAmountCell amount={calc.totalUangHarian} />
-            </td>
-          </tr>
+              </td>
+              <td className="border-x border-black pt-3 pb-2 px-3 align-bottom">
+                <AccountingAmountCell amount={calc.totalUangHarian} />
+              </td>
+            </tr>
+          )}
 
           {/* 2. Transportasi Darat (Tanpa Bukti / Tanpa Pesawat) */}
-          <tr className="align-top">
-            <td className="border-x border-black py-2 px-2 text-center">
-              {++rowNo}
-            </td>
-            <td className="border-x border-black py-2 px-3 space-y-0.5">
-              <div className="font-bold">Transportasi Darat</div>
-              <div className="flex items-center justify-between gap-4">
-                <span>Taksi {asalLabel}</span>
-                <div className="w-36">
+          {showAnyTransDarat && (
+            <tr className="align-top" data-testid="dpr-row-transportasi-darat">
+              <td className="border-x border-black py-2 px-2 text-center">
+                {++rowNo}
+              </td>
+              <td className="border-x border-black py-2 px-3 space-y-0.5">
+                <div className="font-bold">Transportasi Darat</div>
+                {showTaksiAsal && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span>Taksi {asalLabel}</span>
+                    <div className="w-36">
+                      <AccountingAmountCell amount={calc.biayaTaksiAsal} />
+                    </div>
+                  </div>
+                )}
+                {showTaksiProvinsi && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span>Taksi Provinsi</span>
+                    <div className="w-36">
+                      <AccountingAmountCell amount={calc.biayaTaksiProvinsi} />
+                    </div>
+                  </div>
+                )}
+                {showTransporDarat && (
+                  <div className="flex items-center justify-between gap-4">
+                    <span>{labelTransporDarat}</span>
+                    <div className="w-36">
+                      <AccountingAmountCell amount={calc.biayaTransporDarat} />
+                    </div>
+                  </div>
+                )}
+              </td>
+              <td className="border-x border-black py-2 px-3 space-y-0.5">
+                <div className="invisible">Transportasi Darat</div>
+                {showTaksiAsal && (
                   <AccountingAmountCell amount={calc.biayaTaksiAsal} />
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span>Taksi Provinsi</span>
-                <div className="w-36">
+                )}
+                {showTaksiProvinsi && (
                   <AccountingAmountCell amount={calc.biayaTaksiProvinsi} />
-                </div>
-              </div>
-              <div className="flex items-center justify-between gap-4">
-                <span>{labelTransporDarat}</span>
-                <div className="w-36">
+                )}
+                {showTransporDarat && (
                   <AccountingAmountCell amount={calc.biayaTransporDarat} />
-                </div>
-              </div>
-            </td>
-            <td className="border-x border-black py-2 px-3 space-y-0.5">
-              <div className="invisible">Transportasi Darat</div>
-              <AccountingAmountCell amount={calc.biayaTaksiAsal} />
-              <AccountingAmountCell amount={calc.biayaTaksiProvinsi} />
-              <AccountingAmountCell amount={calc.biayaTransporDarat} />
-            </td>
-          </tr>
+                )}
+              </td>
+            </tr>
+          )}
 
           {/* 3. Uang Representatif */}
-          <tr className="align-top" data-testid="dpr-row-representatif">
-            <td className="border-x border-black pt-2 pb-2 px-2 text-center">
-              {++rowNo}
-            </td>
-            <td className="border-x border-black pt-2 pb-2 px-3">
-              <div className="font-bold">Uang Representatif</div>
-              <div className="flex items-center justify-between gap-4 mt-0.5">
-                <span>
-                  {p.jumlahHari} ({hariTerbilang}) hari x
-                </span>
-                <div className="w-36">
-                  <AccountingAmountCell amount={p.uangRepresentasiPerHari} />
+          {showRepresentatif && (
+            <tr className="align-top" data-testid="dpr-row-representatif">
+              <td className="border-x border-black pt-2 pb-2 px-2 text-center">
+                {++rowNo}
+              </td>
+              <td className="border-x border-black pt-2 pb-2 px-3">
+                <div className="font-bold">Uang Representatif</div>
+                <div className="flex items-center justify-between gap-4 mt-0.5">
+                  <span>
+                    {p.jumlahHari} ({hariTerbilang}) hari x
+                  </span>
+                  <div className="w-36">
+                    <AccountingAmountCell amount={p.uangRepresentasiPerHari} />
+                  </div>
                 </div>
-              </div>
-            </td>
-            <td className="border-x border-black pt-2 pb-2 px-3 align-bottom">
-              <AccountingAmountCell amount={calc.totalRepresentasi} />
-            </td>
-          </tr>
+              </td>
+              <td className="border-x border-black pt-2 pb-2 px-3 align-bottom">
+                <AccountingAmountCell amount={calc.totalRepresentasi} />
+              </td>
+            </tr>
+          )}
 
           {/* Item Riil Tambahan jika ada */}
           {p.riilItems.length > 0 && (

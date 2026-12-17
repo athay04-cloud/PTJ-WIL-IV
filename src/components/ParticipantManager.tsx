@@ -28,6 +28,7 @@ import {
   DaftarPengeluaranRiilSheet,
   SptjmSheet,
 } from './PersonDocSheets';
+import { DprChecklistBar } from './DprChecklistBar';
 import {
   Plus,
   Trash2,
@@ -2707,6 +2708,15 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
               </button>
             </div>
           </div>
+
+          {(inlineDocTab === 'riil' || inlineDocTab === 'all3') && (
+            <DprChecklistBar
+              participant={activeParticipant}
+              lokasiAsal={master.lokasiAsal}
+              labelTransporDarat={master.labelTransporDarat}
+              onChange={(patch) => updateRowById(activeParticipant.id, patch)}
+            />
+          )}
 
           <div className="space-y-6">
             {(inlineDocTab === 'rincian' || inlineDocTab === 'all3') && (

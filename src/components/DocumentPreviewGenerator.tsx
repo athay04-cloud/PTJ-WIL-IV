@@ -10,6 +10,7 @@ import {
   DaftarPengeluaranRiilSheet,
   SptjmSheet,
 } from './PersonDocSheets';
+import { DprChecklistBar } from './DprChecklistBar';
 import { Printer, Layers, CheckSquare } from 'lucide-react';
 
 export type DocTemplateType =
@@ -244,6 +245,18 @@ export const DocumentPreviewGenerator: React.FC<DocumentPreviewGeneratorProps> =
                 </button>
               )}
             </div>
+          )}
+
+        {/* Ceklis Komponen Daftar Pengeluaran Riil */}
+        {activeParticipant &&
+          onUpdateParticipant &&
+          (effectiveDocType === 'riil' || effectiveDocType === 'bundle_all') && (
+            <DprChecklistBar
+              participant={activeParticipant}
+              lokasiAsal={state.master.lokasiAsal}
+              labelTransporDarat={state.master.labelTransporDarat}
+              onChange={(patch) => onUpdateParticipant(activeParticipant.id, patch)}
+            />
           )}
       </div>
 

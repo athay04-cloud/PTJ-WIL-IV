@@ -102,6 +102,13 @@ export interface ParticipantPTJ {
   // Rencana Biaya / Dibayar Semula & Pengembalian (Untuk Perhitungan SPPD Rampung)
   rencanaDibayarSemula?: number;
   pengembalianManual?: number;
+  // Ceklis komponen yang dicantumkan di Daftar Pengeluaran Riil (default true)
+  dprIncludeUangHarian?: boolean;
+  dprIncludeTransportasiDarat?: boolean;
+  dprIncludeTaksiAsal?: boolean;
+  dprIncludeTaksiProvinsi?: boolean;
+  dprIncludeTransporDarat?: boolean;
+  dprIncludeRepresentatif?: boolean;
   // Pengeluaran Riil Tambahan (opsional)
   riilItems: RiilExpenseItem[];
   // Pajak / Potongan
@@ -402,14 +409,25 @@ export function calculateParticipantTotals(p: ParticipantPTJ): ParticipantCalcul
     biayaTransporDarat +
     totalRiilTambahan;
 
-  // Daftar Pengeluaran Riil: hanya yang tidak ada buktinya (Uang Harian + Transportasi Darat/Taksi + Uang Representatif + Riil Tambahan)
+  // Daftar Pengeluaran Riil: komponen tanpa bukti (yang dicentang) + uang penginapan (tidak ditampilkan detailnya di tabel DPR)
+  const dprShowUangHarian = p.dprIncludeUangHarian !== false;
+  const dprShowTransDaratGroup = p.dprIncludeTransportasiDarat !== false;
+  const dprShowTaksiAsal =
+    dprShowTransDaratGroup && p.dprIncludeTaksiAsal !== false;
+  const dprShowTaksiProvinsi =
+    dprShowTransDaratGroup && p.dprIncludeTaksiProvinsi !== false;
+  const dprShowTransporDarat =
+    dprShowTransDaratGroup && p.dprIncludeTransporDarat !== false;
+  const dprShowRepresentatif = p.dprIncludeRepresentatif !== false;
+
   const daftarPengeluaranRiilTotal =
-    totalUangHarian +
-    biayaTaksiAsal +
-    biayaTaksiProvinsi +
-    biayaDaratSpd +
-    biayaTransporDarat +
-    totalRepresentasi +
+    (dprShowUangHarian ? totalUangHarian : 0) +
+    (dprShowTaksiAsal ? biayaTaksiAsal : 0) +
+    (dprShowTaksiProvinsi ? biayaTaksiProvinsi : 0) +
+    (dprShowTransDaratGroup ? biayaDaratSpd : 0) +
+    (dprShowTransporDarat ? biayaTransporDarat : 0) +
+    (dprShowRepresentatif ? totalRepresentasi : 0) +
+    totalPenginapan +
     totalRiilTambahan;
 
   const dibayarSemula =

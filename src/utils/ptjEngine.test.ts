@@ -201,4 +201,61 @@ test('pengembalianManual keeps Dibayar Semula unchanged instead of doubling juml
   assert.equal(calc.pengembalianRampung, 55000);
 });
 
+test('daftarPengeluaranRiilTotal sums checked DPR items plus penginapan while jumlahBruto also includes tiketPesawat', () => {
+  const dummy = createDummyPTJState();
+  const p = {
+    ...dummy.participants[0], // Bambang: UH 1*210k + Rep 1*75k + Transpor 300k
+    biayaTiketPP: 2781000,
+    biayaTaksiAsal: 250000,
+    biayaTaksiProvinsi: 165000,
+    jumlahMalam: 2,
+    tarifHotelPerMalam: 1000000,
+    gunakanTarif30Persen: true,
+    persenPenginapan: 30, // 2 * 300.000 = 600.000
+  };
+  const calc = calculateParticipantTotals(p);
+  // DPR = UH (210k) + Rep (75k) + Taksi Jkt (250k) + Taksi Prov (165k) + Transpor Darat (300k) + Penginapan (600k) = 1.600.000
+  assert.equal(calc.daftarPengeluaranRiilTotal, 1600000);
+  // Rincian Biaya = DPR (1.600.000) + Tiket Pesawat (2.781.000) = 4.381.000
+  assert.equal(calc.jumlahBruto, 4381000);
+});
+
+test('dprInclude checklist flags exclude unchecked components from daftarPengeluaranRiilTotal without changing jumlahBruto', () => {
+  const dummy = createDummyPTJState();
+  const base = {
+    ...dummy.participants[0], // UH 210k, Rep 75k, Transpor Darat 300k
+    biayaTiketPP: 2781000,
+    biayaTaksiAsal: 250000,
+    biayaTaksiProvinsi: 165000,
+    jumlahMalam: 0,
+    tarifHotelPerMalam: 0,
+  };
+
+  // Uncheck entire Transportasi Darat group
+  const noDarat = calculateParticipantTotals({
+    ...base,
+    dprIncludeTransportasiDarat: false,
+  });
+  assert.equal(noDarat.daftarPengeluaranRiilTotal, 285000); // 210k + 75k
+  assert.equal(noDarat.jumlahBruto, 3781000); // Rincian Biaya unchanged
+
+  // Uncheck only Transportasi Darat (Jabodetabek) sub-item
+  const noTransDarat = calculateParticipantTotals({
+    ...base,
+    dprIncludeTransporDarat: false,
+  });
+  assert.equal(noTransDarat.daftarPengeluaranRiilTotal, 700000); // 210k + 250k + 165k + 75k
+
+  // Uncheck Uang Harian and Representatif
+  const onlyTaksiProv = calculateParticipantTotals({
+    ...base,
+    dprIncludeUangHarian: false,
+    dprIncludeTaksiAsal: false,
+    dprIncludeTransporDarat: false,
+    dprIncludeRepresentatif: false,
+  });
+  assert.equal(onlyTaksiProv.daftarPengeluaranRiilTotal, 165000);
+});
+
+
 
