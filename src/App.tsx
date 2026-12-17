@@ -444,6 +444,15 @@ export default function App() {
             selectedParticipantId={selectedParticipantId}
             onChangeDocType={setActiveDocType}
             onSelectParticipant={setSelectedParticipantId}
+            onUpdateParticipant={(participantId, patch) =>
+              setState((prev) => ({
+                ...prev,
+                lastSavedAt: new Date().toISOString(),
+                participants: prev.participants.map((p) =>
+                  p.id === participantId ? { ...p, ...patch } : p
+                ),
+              }))
+            }
             onToggleKopOnRincianDpr={(show) =>
               setState((prev) => ({
                 ...prev,

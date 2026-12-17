@@ -1431,8 +1431,8 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                   <th className="py-2 px-2 border-r border-slate-300 bg-amber-100/80 min-w-[225px]">
                     Penginapan (Mlm × Slot 30% × SBM)
                   </th>
-                  <th className="py-2 px-2 border-r border-slate-300 min-w-[115px]">
-                    Total Diterima
+                  <th className="py-2 px-2 border-r border-slate-300 bg-blue-50/70 min-w-[165px]">
+                    Total &amp; Pengembalian
                   </th>
                   <th className="py-2 px-2 min-w-[155px]">Dokumen / Aksi</th>
                 </tr>
@@ -1829,13 +1829,81 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                         </div>
                       </td>
 
-                      {/* Total Rincian & DPR */}
-                      <td className="py-1.5 px-2 border-r border-slate-200 text-right font-mono">
-                        <div className="font-bold text-slate-900 text-xs">
-                          {formatRupiah(calc.jumlahBruto)}
+                      {/* Total Rincian, Dibayar Semula & Pengembalian (SPPD Rampung) */}
+                      <td
+                        className="py-1.5 px-2 border-r border-slate-200 bg-blue-50/20 font-mono space-y-1"
+                        onClick={(e) => e.stopPropagation()}
+                      >
+                        <div className="flex items-center justify-between gap-1">
+                          <span className="text-[10px] font-sans text-slate-500">
+                            Total:
+                          </span>
+                          <span className="font-bold text-slate-900 text-xs">
+                            {formatRupiah(calc.jumlahBruto)}
+                          </span>
                         </div>
-                        <div className="text-[10px] text-slate-500">
-                          {p.jumlahHari} hr · {p.jumlahMalam} mlm
+                        <div>
+                          <div className="flex items-center justify-between text-[10px] font-sans text-slate-500">
+                            <span>Dibayar Semula:</span>
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            step={5000}
+                            aria-label={`Dibayar Semula Baris ${idx + 1}`}
+                            placeholder={String(calc.jumlahBruto)}
+                            value={p.rencanaDibayarSemula || ''}
+                            onChange={(e) => {
+                              const raw = e.target.value;
+                              updateRowById(p.id, {
+                                rencanaDibayarSemula:
+                                  raw === '' ? 0 : Math.max(0, Number(raw) || 0),
+                              });
+                            }}
+                            className="w-full text-right font-mono bg-white px-1.5 py-0.5 border border-slate-300 rounded text-[11px]"
+                          />
+                        </div>
+                        <div>
+                          <div className="flex items-center justify-between text-[10px] font-sans text-blue-900 font-semibold">
+                            <span>Pengembalian:</span>
+                            {calc.pengembalianRampung > 0 && (
+                              <button
+                                type="button"
+                                onClick={() =>
+                                  updateRowById(p.id, {
+                                    rencanaDibayarSemula: 0,
+                                  })
+                                }
+                                className="text-[9px] text-slate-500 hover:text-red-600 underline"
+                                title="Reset Pengembalian ke 0"
+                              >
+                                Reset
+                              </button>
+                            )}
+                          </div>
+                          <input
+                            type="number"
+                            min={0}
+                            step={5000}
+                            data-testid={`compact-pengembalian-${idx + 1}`}
+                            aria-label={`Pengembalian Baris ${idx + 1}`}
+                            value={calc.pengembalianRampung}
+                            onChange={(e) => {
+                              const val = Math.max(
+                                0,
+                                Number(e.target.value) || 0
+                              );
+                              updateRowById(p.id, {
+                                rencanaDibayarSemula:
+                                  val > 0 ? calc.jumlahBruto + val : 0,
+                              });
+                            }}
+                            className={`w-full text-right font-mono px-1.5 py-0.5 border rounded text-[11px] font-bold ${
+                              calc.pengembalianRampung > 0
+                                ? 'bg-blue-50 border-blue-400 text-blue-900'
+                                : 'bg-white border-slate-300 text-slate-700'
+                            }`}
+                          />
                         </div>
                       </td>
 
@@ -2235,6 +2303,83 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
                   </div>
                 </div>
               </div>
+
+              {/* Perhitungan SPPD Rampung: Yang Telah Dibayar Semula & Pengembalian */}
+              <div
+                data-testid="sppd-rampung-input-box"
+                className="bg-blue-50/70 border border-blue-200 rounded-xl p-3 grid grid-cols-1 sm:grid-cols-12 gap-3 items-end text-xs"
+              >
+                <div className="sm:col-span-4">
+                  <label className="block font-semibold text-blue-950 mb-1">
+                    Ditetapkan Sejumlah
+                  </label>
+                  <div className="w-full px-2.5 py-1.5 bg-white/80 border border-slate-200 rounded-lg font-mono font-bold text-slate-800">
+                    {formatRupiah(activeCalc.jumlahBruto)}
+                  </div>
+                </div>
+                <div className="sm:col-span-4">
+                  <label
+                    htmlFor="single-dibayar-semula"
+                    className="block font-semibold text-blue-950 mb-1"
+                  >
+                    Yang Telah Dibayar Semula (Rp)
+                  </label>
+                  <input
+                    id="single-dibayar-semula"
+                    data-testid="input-dibayar-semula"
+                    type="number"
+                    min={0}
+                    step={5000}
+                    placeholder={String(activeCalc.jumlahBruto)}
+                    value={activeParticipant.rencanaDibayarSemula || ''}
+                    onChange={(e) => {
+                      const raw = e.target.value;
+                      updateActiveParticipant({
+                        rencanaDibayarSemula:
+                          raw === '' ? 0 : Math.max(0, Number(raw) || 0),
+                      });
+                    }}
+                    className="w-full px-2.5 py-1.5 bg-white border border-blue-300 rounded-lg font-mono"
+                  />
+                </div>
+                <div className="sm:col-span-4">
+                  <div className="flex items-center justify-between mb-1">
+                    <label
+                      htmlFor="single-pengembalian"
+                      className="font-semibold text-blue-950"
+                    >
+                      Pengembalian (Rp)
+                    </label>
+                    {activeCalc.pengembalianRampung > 0 && (
+                      <button
+                        type="button"
+                        onClick={() =>
+                          updateActiveParticipant({ rencanaDibayarSemula: 0 })
+                        }
+                        className="text-[10px] font-semibold text-blue-700 hover:underline"
+                      >
+                        Reset 0
+                      </button>
+                    )}
+                  </div>
+                  <input
+                    id="single-pengembalian"
+                    data-testid="input-pengembalian"
+                    type="number"
+                    min={0}
+                    step={5000}
+                    value={activeCalc.pengembalianRampung}
+                    onChange={(e) => {
+                      const val = Math.max(0, Number(e.target.value) || 0);
+                      updateActiveParticipant({
+                        rencanaDibayarSemula:
+                          val > 0 ? activeCalc.jumlahBruto + val : 0,
+                      });
+                    }}
+                    className="w-full px-2.5 py-1.5 bg-white border border-blue-400 rounded-lg font-mono font-bold text-blue-900"
+                  />
+                </div>
+              </div>
             </div>
 
             <div className="xl:col-span-4 bg-slate-900 text-white rounded-xl p-4 space-y-3">
@@ -2247,6 +2392,18 @@ export const ParticipantManager: React.FC<ParticipantManagerProps> = ({
               <div className="text-xs text-blue-200 italic">
                 &ldquo;{activeCalc.terbilangBruto}&rdquo;
               </div>
+              {activeCalc.pengembalianRampung > 0 && (
+                <div className="pt-2 border-t border-slate-700 text-xs space-y-0.5 font-mono">
+                  <div className="flex justify-between text-slate-300">
+                    <span>Dibayar Semula:</span>
+                    <span>{formatRupiah(activeCalc.dibayarSemula)}</span>
+                  </div>
+                  <div className="flex justify-between text-amber-300 font-bold">
+                    <span>Pengembalian:</span>
+                    <span>{formatRupiah(activeCalc.pengembalianRampung)}</span>
+                  </div>
+                </div>
+              )}
               <div className="grid grid-cols-3 gap-1.5 pt-2">
                 <button
                   type="button"

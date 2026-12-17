@@ -1,5 +1,10 @@
 import React from 'react';
-import { PTJWorkbookState } from '../utils/ptjEngine';
+import {
+  PTJWorkbookState,
+  ParticipantPTJ,
+  calculateParticipantTotals,
+  formatRupiah,
+} from '../utils/ptjEngine';
 import {
   RincianBiayaSheet,
   DaftarPengeluaranRiilSheet,
@@ -23,6 +28,10 @@ interface DocumentPreviewGeneratorProps {
   selectedParticipantId: string;
   onChangeDocType: (doc: DocTemplateType) => void;
   onSelectParticipant: (id: string) => void;
+  onUpdateParticipant?: (
+    participantId: string,
+    patch: Partial<ParticipantPTJ>
+  ) => void;
   onToggleKopOnRincianDpr?: (show: boolean) => void;
   onPrint: () => void;
 }
@@ -41,6 +50,7 @@ export const DocumentPreviewGenerator: React.FC<DocumentPreviewGeneratorProps> =
   selectedParticipantId,
   onChangeDocType,
   onSelectParticipant,
+  onUpdateParticipant,
   onToggleKopOnRincianDpr,
   onPrint,
 }) => {
@@ -49,6 +59,9 @@ export const DocumentPreviewGenerator: React.FC<DocumentPreviewGeneratorProps> =
   const activeParticipant =
     participants.find((p) => p.id === selectedParticipantId) ||
     participants[0];
+  const activeCalc = activeParticipant
+    ? calculateParticipantTotals(activeParticipant)
+    : null;
 
   const effectiveDocType: DocTemplateType =
     activeDocType === 'rincian' ||
@@ -149,6 +162,78 @@ export const DocumentPreviewGenerator: React.FC<DocumentPreviewGeneratorProps> =
             </div>
           )}
         </div>
+
+        {/* Input Cepat Perhitungan SPPD Rampung (Yang Telah Dibayar Semula & Pengembalian) */}
+        {activeParticipant &&
+          activeCalc &&
+          onUpdateParticipant &&
+          (effectiveDocType === 'rincian' || effectiveDocType === 'bundle_all') && (
+            <div
+              data-testid="preview-sppd-rampung-bar"
+              className="pt-3 border-t border-slate-200 flex flex-wrap items-center gap-3 text-xs bg-blue-50/70 -mx-4 -mb-4 px-4 py-2.5 rounded-b-xl"
+            >
+              <span className="font-bold text-blue-950">
+                SPPD Rampung ({activeParticipant.nama}):
+              </span>
+              <span className="font-mono text-slate-700">
+                Ditetapkan: <strong>{formatRupiah(activeCalc.jumlahBruto)}</strong>
+              </span>
+              <label className="inline-flex items-center gap-1.5">
+                <span className="font-semibold text-slate-700">
+                  Dibayar Semula:
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  data-testid="preview-input-dibayar-semula"
+                  placeholder={String(activeCalc.jumlahBruto)}
+                  value={activeParticipant.rencanaDibayarSemula || ''}
+                  onChange={(e) => {
+                    const raw = e.target.value;
+                    onUpdateParticipant(activeParticipant.id, {
+                      rencanaDibayarSemula:
+                        raw === '' ? 0 : Math.max(0, Number(raw) || 0),
+                    });
+                  }}
+                  className="w-32 px-2 py-1 text-right font-mono bg-white border border-blue-300 rounded-lg"
+                />
+              </label>
+              <label className="inline-flex items-center gap-1.5">
+                <span className="font-semibold text-blue-950">
+                  Pengembalian:
+                </span>
+                <input
+                  type="number"
+                  min={0}
+                  step={5000}
+                  data-testid="preview-input-pengembalian"
+                  value={activeCalc.pengembalianRampung}
+                  onChange={(e) => {
+                    const val = Math.max(0, Number(e.target.value) || 0);
+                    onUpdateParticipant(activeParticipant.id, {
+                      rencanaDibayarSemula:
+                        val > 0 ? activeCalc.jumlahBruto + val : 0,
+                    });
+                  }}
+                  className="w-32 px-2 py-1 text-right font-mono font-bold text-blue-900 bg-white border border-blue-400 rounded-lg"
+                />
+              </label>
+              {activeCalc.pengembalianRampung > 0 && (
+                <button
+                  type="button"
+                  onClick={() =>
+                    onUpdateParticipant(activeParticipant.id, {
+                      rencanaDibayarSemula: 0,
+                    })
+                  }
+                  className="px-2 py-1 text-[11px] font-semibold text-slate-700 bg-white hover:bg-slate-100 border border-slate-300 rounded-lg"
+                >
+                  Reset 0
+                </button>
+              )}
+            </div>
+          )}
       </div>
 
       {/* Rendered A4 Paper Sheets */}
